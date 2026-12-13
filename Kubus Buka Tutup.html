@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kubus Buka Tutup</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap">
+<style>
+:root{--bg:#fff4f8;--card:#fff;--ink:#3b2a34;--pk:#e0588f;--pk2:#f4a7c3;--tint:#ffe3ee;--mu:#8a7a83;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#2a1b24;--card:#3a2632;--ink:#fbe9f1;--pk:#ff8fba;--pk2:#9a5675;--tint:#4a2d3d;--mu:#c9a9b8}}
+:root[data-theme="dark"]{--bg:#2a1b24;--card:#3a2632;--ink:#fbe9f1;--pk:#ff8fba;--pk2:#9a5675;--tint:#4a2d3d;--mu:#c9a9b8}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.6 Poppins,system-ui,sans-serif;background-image:radial-gradient(var(--pk2) 1.2px,transparent 1.3px);background-size:22px 22px}
+main{max-width:560px;margin:0 auto;padding:14px 14px 40px}
+h1{margin:4px 0 2px;text-align:center;font-size:22px;color:var(--pk)}
+p.sub{text-align:center;margin:0 0 12px;color:var(--mu);font-size:12.5px}
+h2{font-size:15px;margin:0 0 4px;color:var(--pk)}
+.def{background:var(--card);border:1.5px dashed var(--pk);border-radius:12px;padding:12px 14px;margin:10px 0}
+#view{height:330px;border:2px solid var(--pk2);border-radius:14px;background:var(--tint);perspective:900px;overflow:hidden;position:relative;touch-action:none;cursor:grab}
+#scene{position:absolute;left:50%;top:50%;width:0;height:0;transform-style:preserve-3d}
+#stage{position:absolute;transform-style:preserve-3d}
+.f{position:absolute;transform-style:preserve-3d;border:2px solid #d6457f;border-radius:4px;display:grid;place-items:center;font-weight:700;color:#8a2a55}
+.hint{position:absolute;left:0;right:0;bottom:6px;text-align:center;font-size:11px;color:var(--mu);pointer-events:none}
+.ctl{display:flex;gap:10px;align-items:center;margin:12px 0}
+.btn{background:var(--pk);color:#fff;border:0;border-radius:20px;padding:9px 16px;font:600 13px Poppins;cursor:pointer;white-space:nowrap;min-width:92px}.btn:active{transform:scale(.94)}
+input[type=range]{flex:1;accent-color:var(--pk);height:30px}
+#state{text-align:center;font-weight:600;color:var(--pk);min-height:22px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body><main>
+<h1>🧊 Kubus Buka Tutup</h1>
+<p class="sub">Buka kubusnya jadi jaring-jaring, lalu tutup lagi!</p>
+<div id="view"><div id="scene"><div id="stage"></div></div><div class="hint">Geser dengan jari untuk memutar</div></div>
+<div class="ctl"><button class="btn" id="go">Buka 🔓</button><input type="range" id="sl" min="0" max="100" value="100" aria-label="Tingkat tutupan kubus"></div>
+<div id="state"></div>
+<div class="def"><h2>Apa itu kubus?</h2>Kubus adalah bangun ruang yang dibatasi <b>6 sisi berbentuk persegi</b> yang sama besar. Kubus punya <b>12 rusuk</b> yang sama panjang dan <b>8 titik sudut</b>.</div>
+<div class="def"><h2>Apa itu jaring-jaring kubus?</h2>Jaring-jaring kubus adalah <b>rangkaian 6 persegi yang bersambung</b> hasil membuka kubus dan merebahkannya. Jika dilipat, jaring-jaring ini menutup menjadi kubus <b>tepat satu kali</b>, tanpa tumpukan dan tanpa lubang. Ada <b>11 bentuk</b> jaring-jaring kubus yang berbeda.</div>
+</main>
+<script>
+const COL=['#ffb3cf','#ffd0e0','#f6c1ec','#ffd6c2','#e3d0f8','#ffc2c2'];
+const stage=document.getElementById('stage'),scene=document.getElementById('scene'),sl=document.getElementById('sl'),go=document.getElementById('go'),st=document.getElementById('state');
+let t=1,rx=50,rz=-30,anim=null,S=60;
+const DIR={E:['left center','rotateY(calc(var(--a) * -1deg))'],W:['right center','rotateY(calc(var(--a) * 1deg))'],S:['center top','rotateX(calc(var(--a) * 1deg))'],N:['center bottom','rotateX(calc(var(--a) * -1deg))']};
+let n=0;
+function mk(x,y,kids,d){const el=document.createElement('div');el.className='f';el.style.cssText=`width:${S}px;height:${S}px;font-size:${S/3}px;background:${COL[n%6]}`;el.textContent=++n;
+ if(d){el.style.transformOrigin=DIR[d][0];el.style.transform=DIR[d][1];el.style.left=x*S+'px';el.style.top=y*S+'px'}
+ kids.forEach(k=>el.appendChild(mk(k[0],k[1],k[3]||[],k[2])));return el}
+function build(){S=Math.min(62,Math.floor((Math.min(innerWidth,560)-60)/4.4));n=0;stage.innerHTML='';
+ const root=mk(0,0,[[-1,0,'W'],[1,0,'E',[[1,0,'E']]],[0,-1,'N'],[0,1,'S']],null);
+ root.style.left=S+'px';root.style.top=S+'px';stage.appendChild(root);
+ stage.style.width=4*S+'px';stage.style.height=3*S+'px';stage.style.left=-2*S+'px';stage.style.top=-1.5*S+'px';setT(t)}
+function pose(){scene.style.transform=`rotateX(${rx}deg) rotateZ(${rz}deg)`}
+function setT(v){t=v;stage.style.setProperty('--a',(90*t).toFixed(2));sl.value=Math.round(t*100);go.textContent=t>0.5?'Buka 🔓':'Tutup 🔒';st.textContent=t>.97?'Kubus tertutup':t<.03?'Jaring-jaring kubus (terbuka)':'Sedang membuka/menutup…'}
+function run(to){cancelAnimationFrame(anim);const from=t,t0=performance.now(),d=1500*Math.abs(to-from)+200;
+ (function f(now){let p=Math.min(1,(now-t0)/d);p=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;setT(from+(to-from)*p);if(p<1)anim=requestAnimationFrame(f)})(t0)}
+go.onclick=()=>run(t>0.5?0:1);sl.oninput=()=>{cancelAnimationFrame(anim);setT(sl.value/100)};
+const v=document.getElementById('view');let drag=null;
+v.onpointerdown=e=>{drag=[e.clientX,e.clientY,rx,rz];v.setPointerCapture(e.pointerId)};
+v.onpointermove=e=>{if(!drag)return;rz=drag[3]+(e.clientX-drag[0])*.6;rx=Math.max(10,Math.min(85,drag[2]-(e.clientY-drag[1])*.4));pose()};
+v.onpointerup=v.onpointercancel=()=>drag=null;
+addEventListener('resize',build);pose();build();
+</script></body></html>

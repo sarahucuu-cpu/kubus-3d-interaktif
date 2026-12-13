@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Jaring-jaring Kubus 3D</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,600;0,700&display=swap">
+<style>
+:root{--bg:#fff4f8;--card:#fff;--ink:#3b2a34;--pk:#e0588f;--pk2:#f4a7c3;--tint:#ffe3ee;--mu:#8a7a83;--ok:#2f8f6b;--bad:#c94a7f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#2a1b24;--card:#3a2632;--ink:#fbe9f1;--pk:#ff8fba;--pk2:#9a5675;--tint:#4a2d3d;--mu:#c9a9b8;--ok:#7fd8b2;--bad:#ff8fba}}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.5 Poppins,system-ui,sans-serif;background-image:radial-gradient(var(--pk2) 1.2px,transparent 1.3px);background-size:22px 22px}
+main{max-width:560px;margin:0 auto;padding:14px 14px 40px}
+h1{margin:4px 0 2px;text-align:center;font-size:22px;color:var(--pk)}p.sub{text-align:center;margin:0 0 12px;color:var(--mu);font-size:12.5px}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.tabs button{background:var(--card);color:var(--pk);border:1.5px dashed var(--pk);border-radius:10px;padding:8px 0;font:700 13px Poppins;cursor:pointer;transition:.2s}
+.tabs button.on{background:var(--pk);color:#fff;border-style:solid;transform:translateY(-2px)}
+#view{height:330px;border:2px solid var(--pk2);border-radius:14px;background:var(--tint);perspective:900px;overflow:hidden;position:relative;touch-action:none;cursor:grab}
+#view:active{cursor:grabbing}#scene{position:absolute;left:50%;top:50%;width:0;height:0;transform-style:preserve-3d}#stage{position:absolute;transform-style:preserve-3d}
+.f{position:absolute;transform-style:preserve-3d;border:2px solid #d6457f;border-radius:4px;display:grid;place-items:center;font-weight:700;color:#8a2a55}
+.hint{position:absolute;left:0;right:0;bottom:6px;text-align:center;font-size:11px;color:var(--mu);pointer-events:none}
+.ctl{display:flex;gap:10px;align-items:center;margin:12px 0}
+.btn{background:var(--pk);color:#fff;border:0;border-radius:20px;padding:9px 16px;font:600 13px Poppins;cursor:pointer;white-space:nowrap}.btn:active{transform:scale(.94)}
+.btn.o{background:var(--card);color:var(--pk);border:1.5px solid var(--pk)}input[type=range]{flex:1;accent-color:var(--pk);height:30px}
+#res{background:var(--card);border:1.5px dashed var(--pk);border-radius:12px;padding:12px 14px;min-height:74px;transition:.3s}
+#res b.ok{color:var(--ok)}#res b.no{color:var(--bad)}
+.legend{margin-top:10px;font-size:12px;color:var(--mu)}
+</style></head><body><main>
+<h1>🧊 Jaring-jaring Kubus 3D</h1><p class="sub">Pilih kartu, lalu lipat dan lihat apa yang terjadi!</p>
+<div class="tabs" id="tabs"></div>
+<div id="view"><div id="scene"><div id="stage"></div></div><div class="hint">Geser dengan jari untuk memutar kubus</div></div>
+<div class="ctl"><button class="btn" id="go">Lipat ✨</button><input type="range" id="sl" min="0" max="100" value="0" aria-label="Tingkat lipatan"><button class="btn o" id="spin">Putar otomatis</button></div>
+<div id="res">Tebak dulu: apakah kartu ini bisa menjadi kubus? Lalu tekan <b>Lipat</b> untuk membuktikannya.</div>
+<div class="legend">Tiap warna adalah satu persegi. Kalau dua persegi menumpuk di tempat yang sama, pola itu bukan jaring-jaring kubus.</div>
+</main>
+<script>
+const CARDS={1:[[0,0],[0,1],[0,2],[1,0],[1,1],[1,2]],2:[[1,0],[1,1],[1,2],[1,3],[0,1],[2,1]],3:[[1,0],[1,1],[1,2],[1,3],[1,4],[0,2]],4:[[0,0],[0,1],[1,1],[1,2],[2,2],[2,3]],5:[[0,0],[0,1],[1,0],[1,1],[1,2],[2,1]],6:[[0,0],[0,1],[1,1],[1,2],[1,3],[2,1]],7:[[0,0],[0,1],[1,0],[1,1],[2,0],[3,0]],8:[[0,2],[1,0],[1,1],[1,2],[1,3],[2,0]]};
+const COL=['#ffb3cf','#ffd0e0','#f6c1ec','#ffd6c2','#e3d0f8','#ffc2c2'];
+const stage=document.getElementById('stage'),scene=document.getElementById('scene'),sl=document.getElementById('sl'),res=document.getElementById('res'),go=document.getElementById('go');
+let cur=2,t=0,rx=58,rz=-25,auto=false,anim=null,S=60;
+function cover(cells){const set=new Set(cells.map(c=>c+''));const seen={[cells[0]+'']:[0,1,2,3,4,5]},st=[cells[0]];
+const roll=(o,d)=>{const[b,top,n,s,w,e]=o;return{E:[e,w,n,s,b,top],W:[w,e,n,s,top,b],N:[n,s,top,b,w,e],S:[s,n,b,top,w,e]}[d]};
+const D={E:[0,1],W:[0,-1],N:[-1,0],S:[1,0]};
+while(st.length){const c=st.pop();for(const d in D){const n=[c[0]+D[d][0],c[1]+D[d][1]];if(set.has(n+'')&&!seen[n+'']){seen[n+'']=roll(seen[c+''],d);st.push(n)}}}
+return new Set(Object.values(seen).map(o=>o[0])).size}
+function build(){
+ const cells=CARDS[cur];S=Math.min(62,Math.floor((Math.min(innerWidth,560)-60)/5.2));
+ const R=Math.max(...cells.map(c=>c[0]))+1,C=Math.max(...cells.map(c=>c[1]))+1;
+ const keys=new Set(cells.map(c=>c+''));
+ const root=cells[0],order=[root],seen=new Set([root+'']),kids={};
+ for(let i=0;i<order.length;i++){const c=order[i];kids[c]=[];[[0,1,'E'],[0,-1,'W'],[1,0,'S'],[-1,0,'N']].forEach(([dr,dc,d])=>{const n=[c[0]+dr,c[1]+dc];if(keys.has(n+'')&&!seen.has(n+'')){seen.add(n+'');order.push(n);kids[c].push([n,d])}})}
+ const idx={};order.forEach((c,i)=>idx[c]=i);
+ function mk(c,d){const el=document.createElement('div');el.className='f';el.style.cssText=`width:${S}px;height:${S}px;background:${COL[idx[c]%6]};font-size:${S/3}px`;el.textContent=idx[c]+1;
+  if(d){const g={E:['left center',`rotateY(calc(var(--a) * -1deg))`,[S,0]],W:['right center',`rotateY(calc(var(--a) * 1deg))`,[-S,0]],S:['center top',`rotateX(calc(var(--a) * 1deg))`,[0,S]],N:['center bottom',`rotateX(calc(var(--a) * -1deg))`,[0,-S]]}[d];
+   el.style.transformOrigin=g[0];el.style.transform=g[1];el.style.left=g[2][0]+'px';el.style.top=g[2][1]+'px'}
+  kids[c].forEach(([n,dd])=>el.appendChild(mk(n,dd)));return el}
+ stage.innerHTML='';const r=mk(root,null);r.style.left=root[1]*S+'px';r.style.top=root[0]*S+'px';stage.appendChild(r);
+ stage.style.width=C*S+'px';stage.style.height=R*S+'px';stage.style.left=-C*S/2+'px';stage.style.top=-R*S/2+'px';setT(0,true);note()}
+function pose(){scene.style.transform=`rotateX(${rx}deg) rotateZ(${rz}deg)`}
+function setT(v,quiet){t=v;stage.style.setProperty('--a',(90*t).toFixed(2));sl.value=Math.round(t*100);go.textContent=t>.5?'Buka 🔓':'Lipat ✨';if(!quiet)note()}
+function note(){if(t<.97){res.innerHTML=t<.02?'Tebak dulu: apakah <b>Kartu '+cur+'</b> bisa menjadi kubus? Lalu tekan <b>Lipat</b> untuk membuktikannya.':'Sedang melipat… perhatikan sisi-sisinya. 👀';return}
+ const k=cover(CARDS[cur]);res.innerHTML=k===6?`<b class="ok">Kartu ${cur}: BISA menjadi kubus! ✅</b><br>Keenam sisi menutup tepat satu kali, tanpa tumpukan dan tanpa lubang.`:`<b class="no">Kartu ${cur}: TIDAK bisa menjadi kubus ❌</b><br>Hanya ${k} sisi kubus yang tertutup, jadi ada persegi yang menumpuk dan ${6-k} sisi yang kosong.`}
+function run(to){cancelAnimationFrame(anim);const from=t,t0=performance.now(),d=1400*Math.abs(to-from)+200;
+ (function f(n){let p=Math.min(1,(n-t0)/d);p=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;setT(from+(to-from)*p);if(p<1)anim=requestAnimationFrame(f)})(t0)}
+go.onclick=()=>run(t>.5?0:1);sl.oninput=()=>{cancelAnimationFrame(anim);setT(sl.value/100)};
+document.getElementById('spin').onclick=function(){auto=!auto;this.textContent=auto?'Berhenti':'Putar otomatis'};
+const tabs=document.getElementById('tabs');
+for(let i=1;i<=8;i++){const b=document.createElement('button');b.textContent='Kartu '+i;b.onclick=()=>{cur=i;[...tabs.children].forEach((x,j)=>x.classList.toggle('on',j+1===i));cancelAnimationFrame(anim);build()};tabs.appendChild(b)}
+tabs.children[1].classList.add('on');
+const v=document.getElementById('view');let drag=null;
+v.onpointerdown=e=>{drag=[e.clientX,e.clientY,rx,rz];v.setPointerCapture(e.pointerId);auto=false;document.getElementById('spin').textContent='Putar otomatis'};
+v.onpointermove=e=>{if(!drag)return;rz=drag[3]+(e.clientX-drag[0])*.6;rx=Math.max(10,Math.min(85,drag[2]-(e.clientY-drag[1])*.4));pose()};
+v.onpointerup=v.onpointercancel=()=>drag=null;
+const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+(function loop(){if(auto&&!reduce){rz+=.5;pose()}requestAnimationFrame(loop)})();
+addEventListener('resize',build);pose();build();
+</script></body></html>
